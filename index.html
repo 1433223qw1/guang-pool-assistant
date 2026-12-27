@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>微光·桌球助手</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101820;color:#f4f7fa;font:16px system-ui;padding:20px}
+h1{font-size:24px;margin:4px 0}p{color:#b9c6d2;line-height:1.5}.card{background:#1b2a36;border:1px solid #344958;border-radius:16px;padding:16px;margin:14px 0}
+label{display:block;margin:12px 0 5px;color:#c8d5df}input,select{width:100%;padding:12px;border-radius:9px;border:1px solid #526777;background:#0e1921;color:white;font-size:16px}
+button{width:100%;padding:13px;border:0;border-radius:10px;background:#36b38b;color:#061a15;font-weight:700;font-size:16px;margin-top:14px}
+#result{white-space:pre-line;color:#a8f0d7;margin-top:12px}canvas{width:100%;background:#17684d;border-radius:12px;margin-top:12px}
+small{color:#9fb0bd}
+</style></head><body>
+<h1>微光 · 桌球助手</h1><p>无 Root 独立训练计算器。输入球桌与球位参数，计算瞄准方向、碰撞角度和理想路线。</p>
+<div class="card"><h3>瞄准与角度计算</h3>
+<label>母球 X 坐标（0–100）</label><input id="cx" type="number" min="0" max="100" value="25">
+<label>母球 Y 坐标（0–50）</label><input id="cy" type="number" min="0" max="50" value="25">
+<label>目标球 X 坐标（0–100）</label><input id="ox" type="number" min="0" max="100" value="70">
+<label>目标球 Y 坐标（0–50）</label><input id="oy" type="number" min="0" max="50" value="25">
+<label>目标袋口 X 坐标（0–100）</label><input id="px" type="number" min="0" max="100" value="100">
+<label>目标袋口 Y 坐标（0–50）</label><input id="py" type="number" min="0" max="50" value="0">
+<button onclick="calc()">计算路线</button><div id="result">等待计算…</div>
+<canvas id="table" width="700" height="350"></canvas></div>
+<div class="card"><h3>力度估算</h3><label>目标距离（厘米）</label><input id="dist" type="number" value="100" min="1">
+<label>桌面摩擦系数（估计值）</label><input id="fric" type="number" value="0.20" min="0.01" max="1" step="0.01">
+<button onclick="power()">估算力度</button><div id="powerout"></div></div>
+<small>说明：这是独立训练工具，不读取、注入或修改腾讯桌球进程；结果是理想几何估算，实际球路受旋转、碰撞和游戏物理参数影响。</small>
+<script>
+function val(id){return Number(document.getElementById(id).value)}
+function calc(){
+ let cx=val('cx'),cy=val('cy'),ox=val('ox'),oy=val('oy'),px=val('px'),py=val('py');
+ if([cx,cy,ox,oy,px,py].some(v=>!Number.isFinite(v))){return}
+ let a=Math.atan2(oy-cy,ox-cx)*180/Math.PI;
+ let b=Math.atan2(py-oy,px-ox)*180/Math.PI;
+ let cut=Math.abs(((b-a+540)%360)-180);
+ document.getElementById('result').textContent=`母球到目标球方向：${a.toFixed(1)}°\n目标球到袋口方向：${b.toFixed(1)}°\n估算切球夹角：${cut.toFixed(1)}°`;
+ let c=document.getElementById('table'),ctx=c.getContext('2d');ctx.clearRect(0,0,700,350);
+ ctx.fillStyle='#17684d';ctx.fillRect(0,0,700,350);ctx.strokeStyle='#b5e6c8';ctx.lineWidth=4;ctx.strokeRect(12,12,676,326);
+ function pt(x,y){return [12+x/100*676,12+y/50*326]}
+ let C=pt(cx,cy),O=pt(ox,oy),P=pt(px,py);
+ ctx.setLineDash([8,6]);ctx.strokeStyle='#f5dc78';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(...C);ctx.lineTo(...O);ctx.lineTo(...P);ctx.stroke();ctx.setLineDash([]);
+ [[C,'#ffffff'],[O,'#f1b45a']].forEach(([q,col])=>{ctx.fillStyle=col;ctx.beginPath();ctx.arc(q[0],q[1],12,0,Math.PI*2);ctx.fill()});
+ ctx.fillStyle='#ffdf70';ctx.beginPath();ctx.arc(P[0],P[1],8,0,Math.PI*2);ctx.fill();
+}
+function power(){let d=Math.max(1,val('dist')),f=Math.max(.01,val('fric'));let score=Math.min(100,Math.sqrt(d)*5*(1+f));document.getElementById('powerout').textContent=`训练参考力度：${score.toFixed(0)} / 100（估算值）`}
+calc();
+</script></body></html>
